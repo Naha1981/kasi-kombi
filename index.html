@@ -45,7 +45,7 @@
   #timer{height:100%;width:100%;background:linear-gradient(90deg,var(--lime),var(--amber));border-radius:99px;transform-origin:left center}
   #timer.warn{background:linear-gradient(90deg,var(--amber),var(--red))}
   /* ---------- stage ---------- */
-  #stage{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:0 14px 8px;overflow:hidden}
+  #stage{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 14px 8px;overflow:hidden}
   #dest{
     align-self:center;background:var(--ink);border:2px solid var(--amber);color:var(--amber);
     font-size:13px;letter-spacing:2px;padding:5px 14px;border-radius:8px;margin-bottom:6px;
@@ -54,7 +54,7 @@
   #kombi{position:relative;width:100%;max-height:44vh;display:grid;place-items:center}
   #kombi svg{width:100%;height:auto;max-height:40vh;display:block;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
   #seats{
-    display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 2px 4px;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px auto 4px;width:100%;max-width:300px;
   }
   .seat{
     aspect-ratio:1;border-radius:50%;background:rgba(255,246,229,.10);
@@ -200,7 +200,7 @@
 
   var G = {
     running:false, over:false,
-    loaded:0, score:0, best:0, hearts:3, combo:0, taxis:0,
+    loaded:0, score:0, best:0, hearts:3, combo:0, taxis:0, round:0,
     taxiMs:7000, startedAt:0, raf:0,
     muted:true
   };
@@ -284,7 +284,8 @@
     G.loaded = 0;
     G.combo = 0;
     G.taxis++;
-    G.taxiMs = Math.max(3200, 7000 - (G.taxis - 1) * 320);
+    G.round++;
+    G.taxiMs = Math.max(3800, 8000 - (G.taxis - 1) * 340);
     G.startedAt = performance.now();
     el.dest.textContent = DESTINATIONS[(G.taxis - 1) % DESTINATIONS.length];
     paintSeats();
@@ -318,10 +319,16 @@
     var before = G.loaded;
     G.loaded = Math.min(CAP, G.loaded + group);
     var added = G.loaded - before;
+    var round = G.round;
 
     for (var i = before; i < G.loaded; i++){
       seatEls[i].className = 'seat on pop';
-      (function(node){ setTimeout(function(){ node.className = 'seat on'; }, 240); })(seatEls[i]);
+      (function(node, idx){
+        setTimeout(function(){
+          if (G.round === round && idx < G.loaded) node.className = 'seat on';
+          else node.className = 'seat';
+        }, 240);
+      })(seatEls[i], i);
     }
     beep(320 + G.loaded * 26, .05, 'square', .05);
     vibrate(8);
