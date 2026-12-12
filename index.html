@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#16131f">
+<title>Kasi Kombi - Load 15</title>
+<style>
+  :root{
+    --ink:#16131f; --cream:#fff6e5; --amber:#f6a623; --teal:#12a5a0; --pink:#e8447c;
+    --lime:#b6e34a; --red:#ef3b3b; --sky:#7fd4ff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);}
+  body{
+    font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;
+    color:var(--cream);
+    user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  }
+  #app{
+    position:fixed;inset:0;display:flex;flex-direction:column;
+    background:
+      radial-gradient(120% 60% at 50% 0%, #2b2450 0%, #16131f 60%),
+      linear-gradient(#16131f,#0d0b14);
+  }
+  /* ---------- HUD ---------- */
+  #hud{
+    display:flex;align-items:center;gap:8px;padding:12px 14px 6px;
+    font-weight:bold;letter-spacing:.5px;
+  }
+  .pill{
+    background:rgba(255,246,229,.1);border-radius:999px;padding:6px 12px;
+    font-size:13px;line-height:1;display:flex;align-items:center;gap:6px;
+  }
+  .pill b{font-size:17px;color:var(--amber)}
+  #hearts{display:flex;gap:4px;font-size:16px}
+  #hearts span{opacity:.25;transition:opacity .2s, transform .2s}
+  #hearts span.on{opacity:1;transform:scale(1.05)}
+  #sound{
+    margin-left:auto;background:rgba(255,246,229,.1);border:0;color:var(--cream);
+    width:40px;height:40px;border-radius:50%;font-size:18px;display:grid;place-items:center;
+  }
+  /* ---------- timer ---------- */
+  #timerWrap{height:10px;margin:2px 14px 8px;background:rgba(255,246,229,.12);border-radius:99px;overflow:hidden}
+  #timer{height:100%;width:100%;background:linear-gradient(90deg,var(--lime),var(--amber));border-radius:99px;transform-origin:left center}
+  #timer.warn{background:linear-gradient(90deg,var(--amber),var(--red))}
+  /* ---------- stage ---------- */
+  #stage{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:0 14px 8px;overflow:hidden}
+  #dest{
+    align-self:center;background:var(--ink);border:2px solid var(--amber);color:var(--amber);
+    font-size:13px;letter-spacing:2px;padding:5px 14px;border-radius:8px;margin-bottom:6px;
+    font-weight:bold;text-align:center;white-space:nowrap;
+  }
+  #kombi{position:relative;width:100%;max-height:44vh;display:grid;place-items:center}
+  #kombi svg{width:100%;height:auto;max-height:40vh;display:block;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
+  #seats{
+    display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 2px 4px;
+  }
+  .seat{
+    aspect-ratio:1;border-radius:50%;background:rgba(255,246,229,.10);
+    border:1.5px dashed rgba(255,246,229,.25);display:grid;place-items:center;position:relative;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .seat.on{background:var(--teal);border:1.5px solid #7ff0e8;transform:scale(1.04)}
+  .seat.on::after{
+    content:"";width:42%;height:42%;border-radius:50% 50% 45% 45%;
+    background:var(--cream);box-shadow:0 3px 0 rgba(0,0,0,.18);
+  }
+  .seat.pop{animation:pop .22s ease}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1.04)}}
+  #counter{
+    text-align:center;font-size:52px;font-weight:bold;line-height:1;margin-top:6px;
+    font-variant-numeric:tabular-nums;
+  }
+  #counter span{font-size:20px;opacity:.55}
+  #counter.full{color:var(--lime);text-shadow:0 0 24px rgba(182,227,74,.45)}
+  #counter.over{color:var(--red)}
+  /* ---------- buttons ---------- */
+  #controls{display:flex;gap:10px;padding:6px 14px calc(14px + env(safe-area-inset-bottom))}
+  .btn{
+    border:0;border-radius:20px;font-family:inherit;font-weight:bold;letter-spacing:1px;
+    color:var(--ink);font-size:20px;padding:22px 0;flex:1;
+    box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .06s ease, box-shadow .06s ease;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #load{background:linear-gradient(180deg,#ffd166,var(--amber));flex:2}
+  #go{background:linear-gradient(180deg,#8ef0ea,var(--teal));color:#04302f;flex:1;opacity:.35;pointer-events:none}
+  #go.ready{opacity:1;pointer-events:auto}
+  /* ---------- pops ---------- */
+  #pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .pop{
+    position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);
+    font-size:34px;font-weight:bold;color:var(--cream);white-space:nowrap;
+    text-shadow:0 4px 0 rgba(0,0,0,.35);animation:rise .9s ease-out forwards;
+  }
+  @keyframes rise{
+    0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}
+    25%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}
+    100%{opacity:0;transform:translate(-50%,-120%) scale(1)}
+  }
+  #flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--red);transition:opacity .25s}
+  #flash.on{opacity:.35;transition:none}
+  /* ---------- overlays ---------- */
+  #overlay{
+    position:absolute;inset:0;display:grid;place-items:center;padding:24px;
+    background:rgba(13,11,20,.92);backdrop-filter:blur(6px);text-align:center;z-index:5;
+  }
+  #overlay.hide{display:none}
+  .card{max-width:360px;width:100%}
+  .card h1{font-size:38px;margin:0 0 4px;line-height:1.05;color:var(--amber)}
+  .card h2{font-size:26px;margin:0 0 10px;color:var(--cream)}
+  .card p{font-size:15px;line-height:1.5;margin:0 0 18px;opacity:.85}
+  .card .big{font-size:56px;font-weight:bold;color:var(--lime);line-height:1;margin:6px 0}
+  .card .sub{font-size:13px;opacity:.6;letter-spacing:1px}
+  .play{
+    width:100%;border:0;border-radius:20px;padding:20px;font-family:inherit;font-size:21px;
+    font-weight:bold;letter-spacing:1px;color:var(--ink);background:linear-gradient(180deg,#ffd166,var(--amber));
+    box-shadow:0 6px 0 rgba(0,0,0,.4);
+  }
+  .play:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+  .fineprint{font-size:12px;opacity:.45;margin-top:14px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="pill">SCORE <b id="score">0</b></div>
+    <div class="pill">BEST <b id="best">0</b></div>
+    <div id="hearts"><span class="on">&#10084;</span><span class="on">&#10084;</span><span class="on">&#10084;</span></div>
+    <button id="sound" aria-label="sound">&#128263;</button>
+  </div>
+  <div id="timerWrap"><div id="timer"></div></div>
+
+  <div id="stage">
+    <div id="dest">SOWETO &rarr; JOBURG</div>
+    <div id="kombi">
+      <svg viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <!-- ground -->
+        <rect x="0" y="160" width="320" height="12" rx="6" fill="#000" opacity=".35"/>
+        <!-- body -->
+        <path d="M18 150 L18 78 Q18 58 40 54 L250 40 Q286 38 296 66 L306 96 Q312 108 306 122 L296 150 Z" fill="#fff6e5"/>
+        <path d="M18 150 L18 78 Q18 58 40 54 L250 40 Q286 38 296 66 L306 96 Q312 108 306 122 L296 150 Z" fill="none" stroke="#16131f" stroke-width="4" opacity=".55"/>
+        <!-- stripe -->
+        <path d="M20 120 L302 120 L298 138 L20 138 Z" fill="#f6a623"/>
+        <path d="M20 138 L298 138 L296 150 L18 150 Z" fill="#12a5a0"/>
+        <!-- windows -->
+        <path d="M46 62 L120 56 L120 104 L46 106 Z" fill="#7fd4ff" stroke="#16131f" stroke-width="3" opacity=".85"/>
+        <path d="M132 56 L206 51 L206 104 L132 104 Z" fill="#7fd4ff" stroke="#16131f" stroke-width="3" opacity=".85"/>
+        <path d="M218 50 L262 47 Q282 47 288 66 L292 104 L218 104 Z" fill="#7fd4ff" stroke="#16131f" stroke-width="3" opacity=".85"/>
+        <!-- destination sign -->
+        <rect x="228" y="22" width="62" height="18" rx="4" fill="#16131f"/>
+        <text x="259" y="35" font-family="Verdana" font-size="10" fill="#f6a623" text-anchor="middle">FULL 15</text>
+        <!-- wheels -->
+        <circle cx="78" cy="150" r="24" fill="#16131f"/><circle cx="78" cy="150" r="10" fill="#fff6e5"/>
+        <circle cx="238" cy="150" r="24" fill="#16131f"/><circle cx="238" cy="150" r="10" fill="#fff6e5"/>
+        <!-- door -->
+        <rect x="30" y="112" width="26" height="26" rx="4" fill="#16131f" opacity=".25"/>
+      </svg>
+    </div>
+    <div id="seats"></div>
+    <div id="counter">0<span>/15</span></div>
+    <div id="pops"></div>
+    <div id="flash"></div>
+  </div>
+
+  <div id="controls">
+    <button class="btn" id="load">TAP TO LOAD</button>
+    <button class="btn" id="go">GO</button>
+  </div>
+
+  <div id="overlay">
+    <div class="card" id="card"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var CAP = 15;
+  var DESTINATIONS = ["SOWETO \u2192 JOBURG","MAPONYA MALL","BARA","VILAKAZI ST","PROTEA GLEN","CHIAWELO","DOBSONVILLE","ORLANDO WEST"];
+
+  var el = {
+    score: document.getElementById('score'),
+    best: document.getElementById('best'),
+    hearts: document.getElementById('hearts'),
+    timer: document.getElementById('timer'),
+    timerWrap: document.getElementById('timerWrap'),
+    dest: document.getElementById('dest'),
+    seats: document.getElementById('seats'),
+    counter: document.getElementById('counter'),
+    pops: document.getElementById('pops'),
+    flash: document.getElementById('flash'),
+    load: document.getElementById('load'),
+    go: document.getElementById('go'),
+    overlay: document.getElementById('overlay'),
+    card: document.getElementById('card'),
+    sound: document.getElementById('sound')
+  };
+
+  var G = {
+    running:false, over:false,
+    loaded:0, score:0, best:0, hearts:3, combo:0, taxis:0,
+    taxiMs:7000, startedAt:0, raf:0,
+    muted:true
+  };
+
+  try { G.best = parseInt(localStorage.getItem('kasiKombiBest') || '0', 10) || 0; } catch(e){ G.best = 0; }
+
+  // ---------- audio (off by default) ----------
+  var actx = null;
+  function beep(freq, dur, type, gain){
+    if (G.muted) return;
+    try {
+      if (!actx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        actx = new AC();
+      }
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.value = gain || 0.06;
+      o.connect(g); g.connect(actx.destination);
+      var t = actx.currentTime;
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch(e){}
+  }
+  el.sound.addEventListener('click', function(ev){
+    ev.stopPropagation();
+    G.muted = !G.muted;
+    el.sound.innerHTML = G.muted ? '&#128263;' : '&#128266;';
+    if (!G.muted) beep(660, .12, 'triangle', .07);
+  });
+
+  // ---------- seats ----------
+  function buildSeats(){
+    el.seats.innerHTML = '';
+    for (var i=0;i<CAP;i++){
+      var d = document.createElement('div');
+      d.className = 'seat';
+      el.seats.appendChild(d);
+    }
+  }
+  buildSeats();
+  var seatEls = el.seats.children;
+
+  function paintSeats(){
+    for (var i=0;i<CAP;i++){
+      var on = i < G.loaded;
+      seatEls[i].className = 'seat' + (on ? ' on' : '');
+    }
+  }
+
+  function pop(text, color){
+    var d = document.createElement('div');
+    d.className = 'pop';
+    d.textContent = text;
+    if (color) d.style.color = color;
+    el.pops.appendChild(d);
+    setTimeout(function(){ if (d.parentNode) d.parentNode.removeChild(d); }, 950);
+  }
+
+  function hud(){
+    el.score.textContent = G.score;
+    el.best.textContent = G.best;
+    var hs = el.hearts.children;
+    for (var i=0;i<hs.length;i++){
+      hs[i].className = (i < G.hearts) ? 'on' : '';
+    }
+    el.counter.className = (G.loaded === CAP) ? 'full' : '';
+    el.counter.innerHTML = G.loaded + '<span>/' + CAP + '</span>';
+    el.go.className = 'btn' + (G.loaded > 0 ? ' ready' : '');
+  }
+
+  function vibrate(ms){
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e){}
+  }
+
+  // ---------- round loop ----------
+  function startTaxi(){
+    G.loaded = 0;
+    G.combo = 0;
+    G.taxis++;
+    G.taxiMs = Math.max(3200, 7000 - (G.taxis - 1) * 320);
+    G.startedAt = performance.now();
+    el.dest.textContent = DESTINATIONS[(G.taxis - 1) % DESTINATIONS.length];
+    paintSeats();
+    hud();
+    cancelAnimationFrame(G.raf);
+    G.raf = requestAnimationFrame(tick);
+  }
+
+  function tick(now){
+    if (!G.running) return;
+    var left = 1 - (now - G.startedAt) / G.taxiMs;
+    if (left <= 0){
+      el.timer.style.transform = 'scaleX(0)';
+      el.timer.classList.add('warn');
+      leave('late');
+      return;
+    }
+    el.timer.style.transform = 'scaleX(' + left + ')';
+    el.timer.classList.toggle('warn', left < 0.35);
+    G.raf = requestAnimationFrame(tick);
+  }
+
+  function load(){
+    if (!G.running) return;
+    if (G.loaded >= CAP){
+      // a tap on a full kombi: overload
+      overload();
+      return;
+    }
+    var group = 1 + Math.floor(Math.random() * 3); // 1..3 passengers
+    var before = G.loaded;
+    G.loaded = Math.min(CAP, G.loaded + group);
+    var added = G.loaded - before;
+
+    for (var i = before; i < G.loaded; i++){
+      seatEls[i].className = 'seat on pop';
+      (function(node){ setTimeout(function(){ node.className = 'seat on'; }, 240); })(seatEls[i]);
+    }
+    beep(320 + G.loaded * 26, .05, 'square', .05);
+    vibrate(8);
+    if (added > 1) pop('+' + added, '#7fd4ff');
+    hud();
+
+    if (G.loaded === CAP){
+      pop("FULL HOUSE!", '#b6e34a');
+      beep(880, .1, 'triangle', .06);
+    }
+  }
+
+  function overload(){
+    G.hearts--;
+    G.combo = 0;
+    pop('OVERLOAD!', '#ef3b3b');
+    beep(120, .3, 'sawtooth', .08);
+    vibrate([30,40,30]);
+    el.flash.classList.add('on');
+    setTimeout(function(){ el.flash.classList.remove('on'); }, 180);
+    hud();
+    cancelAnimationFrame(G.raf);
+    if (G.hearts <= 0){ endGame(); }
+    else { setTimeout(function(){ if (G.running) startTaxi(); }, 700); }
+  }
+
+  function leave(reason){
+    cancelAnimationFrame(G.raf);
+    if (reason === 'perfect'){
+      var leftMs = Math.max(0, G.taxiMs - (performance.now() - G.startedAt));
+      var bonus = 100 + Math.round(leftMs / 100) * 10 + G.combo * 20;
+      G.score += bonus;
+      G.combo++;
+      pop('+' + bonus, '#b6e34a');
+      beep(1040, .12, 'triangle', .07);
+      setTimeout(function(){ beep(1320, .12, 'triangle', .05); }, 110);
+    } else if (reason === 'half'){
+      var pts = G.loaded * 5;
+      G.score += pts;
+      G.combo = 0;
+      pop('HALF FULL +' + pts, '#f6a623');
+      beep(220, .18, 'sine', .06);
+    } else {
+      G.combo = 0;
+      pop('TAXI LEFT', '#ef3b3b');
+      beep(180, .2, 'sine', .06);
+    }
+    hud();
+    setTimeout(function(){ if (G.running) startTaxi(); }, 750);
+  }
+
+  function depart(){
+    if (!G.running) return;
+    if (G.loaded === CAP) leave('perfect');
+    else if (G.loaded > 0) leave('half');
+  }
+
+  // ---------- screens ----------
+  function startScreen(){
+    G.running = false; G.over = false;
+    el.overlay.classList.remove('hide');
+    el.card.innerHTML =
+      '<h1>KASI KOMBI</h1>' +
+      '<p>A taxi seats <b>15</b>. People come in ones, twos and threes.<br>' +
+      'Fill it to exactly 15, then hit GO. One more is an overload.</p>' +
+      '<button class="play" id="playBtn">PLAY</button>' +
+      '<div class="fineprint">BEST ' + G.best + ' &middot; sound off</div>';
+    document.getElementById('playBtn').addEventListener('click', startGame);
+  }
+
+  function endGame(){
+    G.running = false; G.over = true;
+    if (G.score > G.best){
+      G.best = G.score;
+      try { localStorage.setItem('kasiKombiBest', String(G.best)); } catch(e){}
+    }
+    hud();
+    el.overlay.classList.remove('hide');
+    el.card.innerHTML =
+      '<h2>Rank closed</h2>' +
+      '<div class="big">' + G.score + '</div>' +
+      '<div class="sub">BEST ' + G.best + ' &middot; TAXIS ' + Math.max(0, G.taxis - 1) + '</div>' +
+      '<p style="margin-top:16px">' + (G.score >= G.best && G.score > 0 ? 'New best. Sho\'t left!' : 'Load exactly 15 for the big score.') + '</p>' +
+      '<button class="play" id="playBtn">PLAY AGAIN</button>';
+    document.getElementById('playBtn').addEventListener('click', startGame);
+  }
+
+  function startGame(){
+    G.score = 0; G.hearts = 3; G.combo = 0; G.taxis = 0;
+    G.running = true; G.over = false;
+    el.overlay.classList.add('hide');
+    el.timer.classList.remove('warn');
+    el.timer.style.transform = 'scaleX(1)';
+    startTaxi();
+  }
+
+  // ---------- input ----------
+  el.load.addEventListener('click', function(ev){ ev.preventDefault(); load(); });
+  el.go.addEventListener('click', function(ev){ ev.preventDefault(); depart(); });
+  document.getElementById('stage').addEventListener('pointerdown', function(ev){
+    // tapping the kombi itself loads too, so the whole screen works with one thumb
+    if (ev.target.closest('#go')) return;
+    if (G.running) load();
+  });
+
+  hud();
+  startScreen();
+})();
+</script>
+</body>
+</html>
